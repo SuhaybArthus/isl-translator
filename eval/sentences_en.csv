@@ -1,0 +1,42 @@
+id,words,reference,pattern
+1,Hello,Hello.,greeting
+2,Hello|How are you,"Hello, how are you?",greeting
+3,Good Morning|Teacher,"Good morning, teacher.",greeting and noun
+4,Thank you|Doctor,"Thank you, doctor.",greeting and noun
+5,Good night|Mother,"Good night, Mother.",greeting and noun
+6,Good evening|Friend,"Good evening, friend.",greeting and noun
+7,I|happy,I am happy.,pronoun and adjective
+8,she|sick,She is sick.,pronoun and adjective
+9,we|healthy,We are healthy.,pronoun and adjective
+10,he|sad,He is sad.,pronoun and adjective
+11,they|rich,They are rich.,pronoun and adjective
+12,you|Nice,You are nice.,pronoun and adjective
+13,I|cold,I am cold.,pronoun and adjective
+14,it|big large,It is big.,pronoun and adjective
+15,I|Student,I am a student.,pronoun and noun
+16,he|Doctor,He is a doctor.,pronoun and noun
+17,she|Teacher,She is a teacher.,pronoun and noun
+18,we|Friend,We are friends.,pronoun and noun
+19,I|Lawyer,I am a lawyer.,pronoun and noun
+20,you|Manager,You are a manager.,pronoun and noun
+21,House|big large,The house is big.,noun and adjective
+22,Market|expensive,The market is expensive.,noun and adjective
+23,Soap|cheap,The soap is cheap.,noun and adjective
+24,Train|slow,The train is slow.,noun and adjective
+25,Car|new,The car is new.,noun and adjective
+26,Bus|fast,The bus is fast.,noun and adjective
+27,Park|Beautiful,The park is beautiful.,noun and adjective
+28,Kitchen|dirty,The kitchen is dirty.,noun and adjective
+29,Book|old,The book is old.,noun and adjective
+30,Mother|sick,Mother is sick.,noun and adjective
+31,I|Father|Doctor,My father is a doctor.,possessive
+32,I|Sister|Teacher,My sister is a teacher.,possessive
+33,you|Brother|Student,Your brother is a student.,possessive
+34,we|House|big large,Our house is big.,possessive
+35,Tomorrow|Sunday,Tomorrow is Sunday.,time
+36,Today|Friday,Today is Friday.,time
+37,Yesterday|Saturday,Yesterday was Saturday.,time
+38,Morning|Hospital|I,I am at the hospital in the morning.,"time, ambiguous"
+39,Tomorrow|I|Market,I will be at the market tomorrow.,"time, ambiguous"
+40,Dog|Cat|Horse,"Dog, cat, horse.","list, must not add words"
+41,Red,Red.,single word

@@ -23,3 +23,5 @@ __pycache__/
 /models/*
 !/models/final_v1.onnx
 !/models/final_v1.meta.json
+.env
+.venv-nlp/
