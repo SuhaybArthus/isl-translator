@@ -25,10 +25,12 @@ import numpy as np
 import onnxruntime as ort
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 from src.inference.handedness import hand_share, mirrored, wrist_motion, wrist_travel
 from src.inference.preprocess import preprocess_clip
 from src.inference.segment import SignSegmenter
+from src.phase2.pipeline import run_phase2
 
 MODEL = os.environ.get("ISL_MODEL", "final_v1")
 VARIANT = os.environ.get("ISL_VARIANT", "")                       # "" = fp32, "_int8" = quantized
@@ -202,6 +204,24 @@ async def save_recording(request: Request, label: str, hand: str = "right"):
     name = f"{label.replace(' ', '_')}_{time.strftime('%Y%m%d-%H%M%S')}-{int(time.time() * 1000) % 1000:03d}_{hand[0].upper()}.npy"
     np.save(os.path.join(d, name), arr)
     return {"saved": name, "frames": int(len(arr)), "count": len([f for f in os.listdir(d) if f.endswith(".npy")])}
+
+
+# ---- phase 2: gloss-to-sentence & 4-language regional translation ----
+class TranslateRequest(BaseModel):
+    words: list[str]
+
+
+@app.post("/api/translate")
+async def translate_signs(req: TranslateRequest):
+    words = [w.strip() for w in req.words if isinstance(w, str) and w.strip()]
+    if not words:
+        raise HTTPException(400, "at least one sign word is required")
+    if len(words) > 25:
+        raise HTTPException(400, "at most 25 words per request")
+    try:
+        return await asyncio.to_thread(run_phase2, words)
+    except Exception as e:
+        raise HTTPException(502, f"translation failed: {e}") from e
 
 
 # must come last so /health and /ws keep working
