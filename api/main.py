@@ -32,7 +32,7 @@ from src.inference.preprocess import preprocess_clip
 from src.inference.segment import SignSegmenter
 from src.phase2.pipeline import run_phase2
 
-MODEL = os.environ.get("ISL_MODEL", "final_v1")
+MODEL = os.environ.get("ISL_MODEL", "final_v2")
 VARIANT = os.environ.get("ISL_VARIANT", "")                       # "" = fp32, "_int8" = quantized
 CONF = float(os.environ.get("ISL_CONF", "0.5"))
 MIN_MOTION = float(os.environ.get("ISL_MIN_MOTION", "1.0"))       # shoulder widths of wrist travel
