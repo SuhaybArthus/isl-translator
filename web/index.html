@@ -6,7 +6,7 @@
 <title>ISL Translator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Bengali:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500&family=Noto+Sans+Tamil:wght@400;500&family=Noto+Sans+Telugu:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -43,9 +43,63 @@
 
   <aside class="rail">
     <section><h2>Transcript</h2>
-      <p class="transcript empty" id="sentence">Recognized words will collect here.</p>
-      <div class="row"><button class="btn" id="copyBtn" type="button">Copy</button><button class="btn" id="clearBtn" type="button">Clear</button><button class="btn" id="dlBtn" type="button">Download landmarks</button></div>
+      <div class="transcript empty" id="sentence" aria-live="polite">Recognized words will collect here.</div>
+      <div class="row">
+        <button class="btn primary" id="translateBtn" type="button" disabled>Translate</button>
+        <button class="btn" id="backBtn" type="button" disabled>Backspace</button>
+        <button class="btn" id="clearBtn" type="button">Clear</button>
+        <button class="btn" id="copyBtn" type="button">Copy</button>
+        <button class="btn" id="dlBtn" type="button">Download landmarks</button>
+      </div>
     </section>
+
+    <section id="translationSection" aria-live="polite">
+      <div class="sec-head">
+        <h2>Sentence &amp; Translations</h2>
+        <span class="meta-badge" id="transMeta"></span>
+      </div>
+      <p class="note trans-status" id="transStatus">Sign words into the transcript above, then click Translate.</p>
+      <div class="trans-cards" id="transCards" hidden>
+        <article class="trans-card en-card">
+          <div class="card-top">
+            <span class="lang-tag">English</span>
+            <button class="btn speak-btn" type="button" data-lang="en-IN" data-target="out-en">Speak</button>
+          </div>
+          <p class="trans-text en-text" id="out-en"></p>
+        </article>
+        <div class="trans-grid">
+          <article class="trans-card">
+            <div class="card-top">
+              <span class="lang-tag">Tamil · தமிழ்</span>
+              <button class="btn speak-btn" type="button" data-lang="ta-IN" data-target="out-ta">Speak</button>
+            </div>
+            <p class="trans-text regional" lang="ta" id="out-ta"></p>
+          </article>
+          <article class="trans-card">
+            <div class="card-top">
+              <span class="lang-tag">Hindi · हिन्दी</span>
+              <button class="btn speak-btn" type="button" data-lang="hi-IN" data-target="out-hi">Speak</button>
+            </div>
+            <p class="trans-text regional" lang="hi" id="out-hi"></p>
+          </article>
+          <article class="trans-card">
+            <div class="card-top">
+              <span class="lang-tag">Telugu · తెలుగు</span>
+              <button class="btn speak-btn" type="button" data-lang="te-IN" data-target="out-te">Speak</button>
+            </div>
+            <p class="trans-text regional" lang="te" id="out-te"></p>
+          </article>
+          <article class="trans-card">
+            <div class="card-top">
+              <span class="lang-tag">Bengali · বাংলা</span>
+              <button class="btn speak-btn" type="button" data-lang="bn-IN" data-target="out-bn">Speak</button>
+            </div>
+            <p class="trans-text regional" lang="bn" id="out-bn"></p>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <section><h2>Top guesses</h2><div class="bars" id="bars"><p class="note">Sign a word to see the model's guesses.</p></div></section>
     <section><h2>Settings</h2>
       <label for="thr">Accept a word at <strong id="thrv">50%</strong> confidence or more</label>

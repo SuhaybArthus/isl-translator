@@ -12,7 +12,7 @@ const IGNORED = {
 };
 let serverBusy = false, idleClosed = false;
 let ws = null, open = false, words = [], recorded = [], restLine = null;
-let cal = null, fpsEma = 0, lastT = 0, toastTimer = 0;
+let cal = null, fpsEma = 0, lastT = 0, toastTimer = 0, translating = false;
 
 initTheme($("themeBtn"));
 runIntro();
@@ -55,7 +55,7 @@ function handle(m) {
   else if (m.type === "error") hint("Server rejected a frame: " + m.detail);
 }
 
-/* ---- results ---- */
+/* ---- results & interactive transcript ---- */
 function showPrediction(m) {
   const top = m.top || [], thr = Number($("thr").value) / 100;
   $("srv").textContent = m.latency_ms.toFixed(1);
@@ -75,21 +75,134 @@ function showPrediction(m) {
   const margin = top.length > 1 ? best.p - top[1].p : best.p;
   if (best && best.p >= thr && margin >= MIN_MARGIN) {
     word.textContent = best.label; word.classList.remove("dim"); $("near").textContent = "";
-    words.push(best.label); renderTranscript();
+    if (words[words.length - 1] !== best.label) {
+      words.push(best.label);
+      renderTranscript();
+    }
   } else if (best) {
     word.textContent = "Not sure"; word.classList.add("dim");
     $("near").textContent = `Closest guess: ${best.label} (${(best.p * 100).toFixed(0)}%)`;
   }
 }
+
 function renderTranscript() {
   const el = $("sentence");
-  el.textContent = words.length ? words.join(" ") : "Recognized words will collect here.";
+  el.replaceChildren();
   el.classList.toggle("empty", !words.length);
+  $("translateBtn").disabled = !words.length || translating;
+  $("backBtn").disabled = !words.length || translating;
+  if (!words.length) {
+    el.textContent = "Recognized words will collect here.";
+    return;
+  }
+  words.forEach((w, idx) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.title = "Click to remove word";
+    chip.textContent = w + " ";
+    chip.append(Object.assign(document.createElement("span"), { textContent: "×" }));
+    chip.addEventListener("click", () => {
+      words.splice(idx, 1);
+      renderTranscript();
+    });
+    el.append(chip);
+  });
 }
 
+/* ---- Phase 2 translation & text-to-speech ---- */
+function clearTranslations(statusMsg = "Sign words into the transcript above, then click Translate.", isError = false) {
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  $("transCards").hidden = true;
+  $("transMeta").textContent = "";
+  const st = $("transStatus");
+  st.hidden = false;
+  st.textContent = statusMsg;
+  st.classList.toggle("error", isError);
+}
+
+async function translateSentence() {
+  if (!words.length || translating) return;
+  translating = true;
+  $("translateBtn").disabled = true;
+  $("backBtn").disabled = true;
+  $("translateBtn").textContent = "Translating...";
+  clearTranslations("Generating English sentence and regional translations...", false);
+
+  try {
+    const res = await fetch("/api/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ words }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.detail || `Server returned ${res.status}`);
+    }
+    const tr = data.translations || {};
+    $("out-en").textContent = data.english || "-";
+    $("out-ta").textContent = tr.ta || "-";
+    $("out-hi").textContent = tr.hi || "-";
+    $("out-te").textContent = tr.te || "-";
+    $("out-bn").textContent = tr.bn || "-";
+
+    const metaParts = [];
+    if (typeof data.latency_ms === "number") metaParts.push(`${data.latency_ms.toFixed(0)} ms`);
+    if (Array.isArray(data.flagged_words) && data.flagged_words.length) {
+      metaParts.push(`extra: ${data.flagged_words.join(", ")}`);
+    }
+    $("transMeta").textContent = metaParts.join(" · ");
+    $("transStatus").hidden = true;
+    $("transCards").hidden = false;
+  } catch (err) {
+    clearTranslations(`Translation failed: ${err.message}`, true);
+  } finally {
+    translating = false;
+    $("translateBtn").textContent = "Translate";
+    $("translateBtn").disabled = !words.length;
+    $("backBtn").disabled = !words.length;
+  }
+}
+
+function speakText(text, lang, btn) {
+  const clean = (text || "").trim();
+  if (!clean || clean === "-") return;
+  if (!("speechSynthesis" in window)) {
+    toast("Speech playback is not supported in this browser.");
+    return;
+  }
+  window.speechSynthesis.cancel();
+  document.querySelectorAll(".speak-btn.speaking").forEach((b) => b.classList.remove("speaking"));
+
+  const utter = new SpeechSynthesisUtterance(clean);
+  utter.lang = lang;
+  const voices = window.speechSynthesis.getVoices();
+  const base = lang.split("-")[0].toLowerCase();
+  const match =
+    voices.find((v) => v.lang.toLowerCase() === lang.toLowerCase()) ||
+    voices.find((v) => v.lang.toLowerCase().startsWith(base));
+  if (match) utter.voice = match;
+  else if (base !== "en") toast(`No ${lang} voice pack installed; using default browser voice.`, 2500);
+
+  btn.classList.add("speaking");
+  utter.onend = () => btn.classList.remove("speaking");
+  utter.onerror = () => btn.classList.remove("speaking");
+  window.speechSynthesis.speak(utter);
+}
+
+if ("speechSynthesis" in window) {
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+}
+
+document.querySelectorAll(".speak-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const target = $(btn.dataset.target);
+    speakText(target ? target.textContent : "", btn.dataset.lang || "en-IN", btn);
+  });
+});
+
 /* ---- rest-position calibration ---- */
-// Finds how high your resting wrists sit (in shoulder widths below the shoulders) and puts the
-// "hands are up" line a margin above that, so resting hands never count as signing.
 function restHeight(a) {
   const sw = Math.hypot(a[33] - a[36], a[34] - a[37]);
   if (sw < 1e-6) return null;
@@ -109,8 +222,6 @@ function finishCalibration() {
 }
 
 /* ---- steady 25 fps stream ---- */
-// The model was trained on 25 fps video, but the browser tracks at about 12 to 17 fps. Missing frames are
-// filled in by blending the two nearest tracked frames, so the server always sees smooth 25 fps motion.
 const DT = 40;
 let prev = null, prevT = 0, nextOut = 0;
 function blend(a, b, t) {
@@ -158,13 +269,12 @@ const tracker = createTracker({
       $("camBtn").textContent = "Start camera"; $("camBtn").classList.remove("stop"); $("camBtn").classList.add("primary");
       cal = null; sendJson({ cmd: "reset" });
     } else if (type === "file-end") {
-      if (open) { const z = new Float32Array(225); for (let i = 0; i < 12; i++) ws.send(z.buffer); }  // close the last sign
+      if (open) { const z = new Float32Array(225); for (let i = 0; i < 12; i++) ws.send(z.buffer); }
       hint(`Finished the file: ${recorded.length} frames tracked.`);
     } else if (type === "error") hint(detail);
   },
 });
 
-// the box follows the real video shape, so there are never black bars and the image is never stretched
 $("video").addEventListener("loadedmetadata", () => {
   const v = $("video");
   if (v.videoWidth) media.style.aspectRatio = `${v.videoWidth} / ${v.videoHeight}`;
@@ -183,8 +293,16 @@ $("calBtn").addEventListener("click", () => {
   startCalibration();
 });
 $("resetBtn").addEventListener("click", () => { sendJson({ cmd: "reset" }); media.classList.remove("signing"); });
+$("translateBtn").addEventListener("click", translateSentence);
+$("backBtn").addEventListener("click", () => {
+  if (!words.length || translating) return;
+  words.pop();
+  renderTranscript();
+});
 $("clearBtn").addEventListener("click", () => {
-  words = []; renderTranscript();
+  words = [];
+  renderTranscript();
+  clearTranslations();
   $("word").textContent = "Waiting for a sign"; $("word").classList.add("dim"); $("near").textContent = "";
 });
 $("copyBtn").addEventListener("click", async () => {
